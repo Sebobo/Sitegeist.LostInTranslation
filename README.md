@@ -67,6 +67,12 @@ It is respected by the retranslate view and by the `translation:sync` and `trans
 
 Note that a freshly created variant is seeded with the untranslated source text, so a node excluded for the first time still shows the source language until its text has been translated by hand.
 
+### Excluding a Whole Site From Translation
+
+The site node carries the boolean property `automaticTranslation` - it is declared on `Neos.Neos:Site`, so every homepage inherits it. When it is set to `false`, no node of that site is translated automatically: nothing is sent to DeepL, no variant is created on publish, and the retranslate view reports the node as skipped.
+
+The switch is read from the site node in the workspace the content is published from, so an editor's change applies to that workspace as soon as the site node is saved. Translations that already exist are not removed by switching it off, and `disableAutomaticTranslation` on a single node keeps working within a translated site.
+
 ### Retranslate View
 
 This package adds a Retranslate View to both `Neos.Neos:Document` and `Neos.Neos:Node`.

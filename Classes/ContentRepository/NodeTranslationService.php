@@ -36,6 +36,14 @@ class NodeTranslationService
     public const PROPERTY_DISABLE_AUTOMATIC_TRANSLATION = 'disableAutomaticTranslation';
 
     /**
+     * Name of the node property on the site node that switches the automatic
+     * translation for the whole site.
+     *
+     * @see Configuration/NodeTypes.yaml
+     */
+    public const PROPERTY_SITE_AUTOMATIC_TRANSLATION = 'automaticTranslation';
+
+    /**
      * @Flow\Inject
      * @var TranslationServiceInterface
      */
@@ -150,6 +158,15 @@ class NodeTranslationService
     protected array $nodesToBeTranslated = [];
 
     /**
+     * Whether the automatic translation is switched on for the site of a node,
+     * indexed by the path of the site node. The publish signal runs per node, so
+     * the switch is read from the site node once per site and request.
+     *
+     * @var array<string, bool>
+     */
+    protected array $siteTranslationEnabled = [];
+
+    /**
      * @param NodeInterface $node
      * @param Context $context
      * @param bool $recursive
@@ -167,6 +184,10 @@ class NodeTranslationService
                     return;
                 }
             }
+        }
+
+        if (!$this->isSiteTranslationEnabled($node)) {
+            return;
         }
 
         $isAutomaticTranslationEnabledForNodeType = $node->getNodeType()->getConfiguration(
@@ -217,6 +238,10 @@ class NodeTranslationService
             }
         }
 
+        if (!$this->isSiteTranslationEnabled($node)) {
+            return;
+        }
+
         $isAutomaticTranslationEnabledForNodeType = $node->getNodeType()->getConfiguration(
             'options.automaticTranslation'
         ) ?? true;
@@ -232,6 +257,33 @@ class NodeTranslationService
         }
 
         $this->nodesToBeTranslated[$workspace->getName()][$nodeSourceDimensionValue][$node->getIdentifier()] = $node;
+    }
+
+    /**
+     * Reads the site switch off the site node of the given node.
+     *
+     * The site node is resolved by path in the context of the node and not with
+     * ContentContext::getCurrentSiteNode(), because the contexts created for the
+     * translation commands have no current site. A node outside a site, a site
+     * node that cannot be read and a site type without the property all leave the
+     * translation enabled.
+     */
+    public function isSiteTranslationEnabled(NodeInterface $node): bool
+    {
+        if (!preg_match('#^(/sites/[^/]+)#', $node->getPath(), $matches)) {
+            return true;
+        }
+
+        $sitePath = $matches[1];
+        if (!array_key_exists($sitePath, $this->siteTranslationEnabled)) {
+            $siteNode = $node->getPath() === $sitePath
+                ? $node
+                : $node->getContext()->getNode($sitePath);
+            $this->siteTranslationEnabled[$sitePath] = !$siteNode instanceof NodeInterface
+                || $siteNode->getProperty(self::PROPERTY_SITE_AUTOMATIC_TRANSLATION) !== false;
+        }
+
+        return $this->siteTranslationEnabled[$sitePath];
     }
 
     /**
@@ -276,6 +328,18 @@ class NodeTranslationService
      */
     public function translateNode(NodeInterface $sourceNode, NodeInterface $targetNode, Context $context): void
     {
+        if (!$this->isSiteTranslationEnabled($sourceNode)) {
+            $this->logger->debug(
+                sprintf(
+                    'translateNode: skipping node "%s", "%s" is off for its site',
+                    $sourceNode->getIdentifier(),
+                    self::PROPERTY_SITE_AUTOMATIC_TRANSLATION,
+                )
+            );
+
+            return;
+        }
+
         $translatableProperties = $this->translatablePropertiesFactory->createForNodeType($sourceNode->getNodeType());
 
         $sourceDimensionValue = $sourceNode->getContext()->getTargetDimensions()[$this->languageDimensionName];

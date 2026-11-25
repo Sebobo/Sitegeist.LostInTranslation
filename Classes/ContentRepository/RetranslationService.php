@@ -178,6 +178,18 @@ class RetranslationService
             throw new \Exception('No source node found in workspace and dimension space point');
         }
 
+        if (!$this->nodeTranslationService->isSiteTranslationEnabled($sourceNode)) {
+            $skippedReason = sprintf(
+                'automatic translation is switched off for the site of node "%s"',
+                $nodeAggregateId
+            );
+            $this->logger->info(
+                sprintf('RetranslateNode skipped: "%s"', $skippedReason)
+            );
+
+            return RetranslationResult::skipped($skippedReason);
+        }
+
         $targetContentContext = $this->getContentContext($workspaceName, $targetCoordinates, true);
         $targetNode = $targetContentContext->getNodeByIdentifier($nodeAggregateId);
         if (!$targetNode) {

@@ -41,6 +41,31 @@
           position: end
           view: 'Sitegeist.LostInTranslation/Inspector/Views/RetranslateNodeView'
 
+'Neos.Neos:Site':
+  properties:
+    #
+    # Switches the automatic translation for the whole site off.
+    #
+    # The site node is the root document of a site - every homepage extends this
+    # type - and it is the only node the translation service asks. The property is
+    # read from the workspace the content is published from, so an editor's change
+    # takes effect for that workspace as soon as the site node is saved.
+    #
+    # Translations that already exist are not removed by switching it off, and the
+    # per-node `disableAutomaticTranslation` keeps working within a translated
+    # site.
+    #
+    automaticTranslation:
+      type: boolean
+      defaultValue: true
+      ui:
+        label: 'Sitegeist.LostInTranslation:NodeTypes.Site:properties.automaticTranslation'
+        help:
+          message: 'Sitegeist.LostInTranslation:NodeTypes.Site:properties.automaticTranslation.help'
+        inspector:
+          group: lostInTranslation
+          position: 20
+
 'Neos.Neos:Document':
   properties:
     title:

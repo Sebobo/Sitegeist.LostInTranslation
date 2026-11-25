@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file original="" product-name="Sitegeist.LostInTranslation" source-language="en" target-language="de" datatype="plaintext">
+        <body>
+            <trans-unit id="properties.automaticTranslation" xml:space="preserve">
+                <source>Translate this site automatically</source>
+                <target state="translated">Automatische Übersetzung der Website</target>
+            </trans-unit>
+            <trans-unit id="properties.automaticTranslation.help" xml:space="preserve">
+                <source>Translates every page of this site automatically into the other languages whenever content of the default language is published to live. When disabled, no language variants are created or updated automatically any more, and the text of the other languages has to be maintained by hand. Translations that already exist are kept.</source>
+                <target state="translated">Übersetzt alle Seiten dieser Website automatisch in die anderen Sprachen, sobald in der Standardsprache live veröffentlicht wird. Ist die Option deaktiviert, werden keine Sprachvarianten mehr angelegt oder aktualisiert; die Texte der anderen Sprachen müssen dann von Hand gepflegt werden. Bereits vorhandene Übersetzungen bleiben erhalten.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
