@@ -58,9 +58,12 @@ class DeepLTranslationService implements TranslationServiceInterface
      * @param array<string,string> $texts
      * @param string $targetLanguage
      * @param string|null $sourceLanguage
+     * @param bool $useCache Whether the cached translations may be used. A translation that is
+     *                      fetched from the API is stored in the cache either way, so the cache
+     *                      does not keep a translation that is known to be outdated.
      * @return array<string,string>
      */
-    public function translate(array $texts, string $targetLanguage, ?string $sourceLanguage = null): array
+    public function translate(array $texts, string $targetLanguage, ?string $sourceLanguage = null, bool $useCache = true): array
     {
         $this->logger->debug(
             sprintf(
@@ -105,21 +108,30 @@ class DeepLTranslationService implements TranslationServiceInterface
         $cachedEntries = [];
 
         if ($this->translationCache?->isEnabled()) {
-            foreach ($texts as $i => $text) {
-                if ($cachedValue = $this->translationCache->get($text, $sourceLanguage, $targetLanguage)) {
-                    $cachedEntries[$i] = $cachedValue;
-                    unset($texts[$i]);
+            if ($useCache) {
+                foreach ($texts as $i => $text) {
+                    if ($cachedValue = $this->translationCache->get($text, $sourceLanguage, $targetLanguage)) {
+                        $cachedEntries[$i] = $cachedValue;
+                        unset($texts[$i]);
+                    }
                 }
-            }
-            $this->logger->debug(
-                sprintf(
-                    'DeepL translate: %d cache hits, %d uncached',
-                    count($cachedEntries),
-                    count($texts),
-                )
-            );
-            if (empty($texts)) {
-                return $cachedEntries;
+                $this->logger->debug(
+                    sprintf(
+                        'DeepL translate: %d cache hits, %d uncached',
+                        count($cachedEntries),
+                        count($texts),
+                    )
+                );
+                if (empty($texts)) {
+                    return $cachedEntries;
+                }
+            } else {
+                $this->logger->debug(
+                    sprintf(
+                        'DeepL translate: cache skipped, %d texts are translated anew',
+                        count($texts),
+                    )
+                );
             }
         }
 

@@ -288,22 +288,18 @@ class DeepLTranslationServiceTest extends UnitTestCase
             ]);
 
         // results are stored in cache
-        $expectedSetCount = self::exactly(2);
+        $storedTranslations = [];
         $mockTranslationCache
-            ->expects($expectedSetCount)
+            ->expects(self::exactly(2))
             ->method('set')
             ->willReturnCallback(
-                fn(
+                function (
                     string $sourceText,
                     string $targetText,
                     ?string $sourceLanguage,
                     string $targetLanguage
-                ) => match ($expectedSetCount->getInvocationCount()) {
-                    1 => $this->assertEquals(['en_bar', 'de_bar', 'de', 'en'],
-                        [$sourceText, $targetText, $targetLanguage, $sourceLanguage]),
-                    2 => $this->assertEquals(['en_baz', 'de_baz', 'de', 'en'],
-                        [$sourceText, $targetText, $targetLanguage, $sourceLanguage]),
-                    default => $this->fail('wtf')
+                ) use (&$storedTranslations): void {
+                    $storedTranslations[] = [$sourceText, $targetText, $targetLanguage, $sourceLanguage];
                 }
             );
 
@@ -314,7 +310,44 @@ class DeepLTranslationServiceTest extends UnitTestCase
             'en'
         );
 
+        $this->assertEquals(['en_bar', 'de_bar', 'de', 'en'], $storedTranslations[0]);
+        $this->assertEquals(['en_baz', 'de_baz', 'de', 'en'], $storedTranslations[1]);
         $this->assertEquals(['de_foo', 'de_bar', 'de_baz', 'de_bam'], $translatedTexts);
+    }
+
+    /**
+     * @test
+     */
+    public function translateDoesNotUseTheCacheIfItIsNotToBeUsed(): void
+    {
+        $mockTranslationCache = $this->createMock(DeepLCacheService::class);
+        $mockTranslationCache->expects(self::any())->method('isEnabled')->willReturn(true);
+
+        // the cache is not asked for the translations
+        $mockTranslationCache->expects(self::never())->method('get');
+
+        // the translation is fetched from deepl
+        $this->mockDeeplClient
+            ->expects(self::once())
+            ->method('translateText')
+            ->with(['en_foo'], 'en', 'de')
+            ->willReturn([new TextResult('de_foo', 'en', 6)]);
+
+        // and stored in the cache, so the cache does not keep an outdated translation
+        $mockTranslationCache
+            ->expects(self::once())
+            ->method('set')
+            ->with('en_foo', 'de_foo', 'en', 'de');
+
+        $this->translationService->injectTranslationCache($mockTranslationCache);
+        $translatedTexts = $this->translationService->translate(
+            ['en_foo'],
+            'de',
+            'en',
+            false
+        );
+
+        $this->assertEquals(['de_foo'], $translatedTexts);
     }
 
     /**
