@@ -292,11 +292,17 @@ class NodeTranslationService
      */
     public function translateNodes(): void
     {
+        // The nodes are taken out of the collection before they are translated: the publishing
+        // of a translated node writes to the database, and the signal that starts the
+        // translation is sent again - the nodes would be translated a second time.
+        $nodesToBeTranslated = $this->nodesToBeTranslated;
+        $this->nodesToBeTranslated = [];
+
         /**
          * @var string $workspaceName
          * @var array<string, array<string, NodeInterface>> $nodesByWorkspace
          */
-        foreach ($this->nodesToBeTranslated as $workspaceName => $nodesByWorkspace) {
+        foreach ($nodesToBeTranslated as $workspaceName => $nodesByWorkspace) {
             /**
              * @var array<string, NodeInterface> $nodesByLanguageDimensionValue
              */
@@ -313,7 +319,6 @@ class NodeTranslationService
             }
         }
 
-        $this->nodesToBeTranslated = [];
         $this->persistenceManager->persistAll();
     }
 

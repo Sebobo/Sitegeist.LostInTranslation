@@ -8,7 +8,7 @@ use Sitegeist\LostInTranslation\Utility\ArrayFlatteningUtility;
 
 class ArrayFlatteningUtilityTest  extends UnitTestCase {
 
-    public function provideExamples(): \Generator
+    public static function provideExamples(): \Generator
     {
         yield 'empty array' => [
             [],

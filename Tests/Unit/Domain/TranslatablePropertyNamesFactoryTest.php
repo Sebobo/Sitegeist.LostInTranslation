@@ -24,7 +24,7 @@ class TranslatablePropertyNamesFactoryTest extends UnitTestCase
 
     }
 
-    public function exampleProvider(): \Generator
+    public static function exampleProvider(): \Generator
     {
         yield 'empty' => [
             new NodeType('Example', [], []),
